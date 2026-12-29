@@ -70,9 +70,12 @@ func NewAdlForStreamWithSrcLen(sourceLength uint, priceStream gotrade.DOHLCVStre
 // ReceiveDOHLCVTick consumes a source data DOHLCV price tick
 func (ind *AdlWithoutStorage) ReceiveDOHLCVTick(tickData gotrade.DOHLCV, streamBarIndex int) {
 
-	moneyFlowMultiplier := ((tickData.C() - tickData.L()) - (tickData.H() - tickData.C())) / (tickData.H() - tickData.L())
-	moneyFlowVolume := moneyFlowMultiplier * tickData.V()
-	result := ind.previousAdl + moneyFlowVolume
+	// A bar with no price range contributes zero money flow.
+	result := ind.previousAdl
+	if priceRange := tickData.H() - tickData.L(); priceRange != 0 {
+		moneyFlowMultiplier := ((tickData.C() - tickData.L()) - (tickData.H() - tickData.C())) / priceRange
+		result += moneyFlowMultiplier * tickData.V()
+	}
 
 	ind.UpdateIndicatorWithNewValue(result, streamBarIndex)
 
